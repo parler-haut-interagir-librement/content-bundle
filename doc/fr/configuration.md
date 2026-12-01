@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=6e8c32ebcd93e48723440658a8cec0a954e579c33c7aa1355a7c974dafe89f0e -->
+<!-- phil-dev source-sha256=0506273dfe2096b2056eb325c0c09bfbdbc25fc91841ee27fe8c9ee6c133cad7 -->
 # Référence de la configuration
 
 La configuration du bundle se trouve sous `phil_content`. Chaque clé est facultative. Une configuration vide construit
@@ -55,6 +55,9 @@ phil_content:
         role: ROLE_EDITOR
         layout: admin/content_layout.html.twig
         timezone: America/Toronto
+
+    # Whether the workflows dispatch workflow.announce after each transition (off by default).
+    workflow_announce: false
 ```
 
 ## Les clés
@@ -264,6 +267,19 @@ L'index auquel les contenus publiés sont fournis ([search.md](search.md)).
 
 L'administration des contenus ([administration.md](administration.md)).
 
+### `workflow_announce`
+
+| | |
+|---|---|
+| Type | booléen |
+| Valeur par défaut | `false` |
+| Branche | `Phil\ContentBundle\Application\Publication\ContentWorkflow`, le service `phil_content.publication_workflow` |
+
+Si les workflows `phil_content` et `phil_content_publication` répartissent `workflow.announce` après chaque
+transition. L'événement demande à chaque garde des transitions alors permises, il reste donc coupé sauf si un écouteur
+en a besoin ([publication.md](publication.md#guarding-a-transition)). Tous les autres événements de
+`symfony/workflow` sont répartis dans les deux cas.
+
 ## Services et conditions
 
 Les services sont enregistrés sous leur nom de classe et sont privés, sauf les contrôleurs — `ContentController`,
@@ -296,9 +312,9 @@ Les services sont enregistrés sous leur nom de classe et sont privés, sauf les
 | `ContentDocumentProvider` | avec DoctrineBundle et `phil/search-bundle` | `search_index`, `roots`, `locales` |
 | `ContentAdminController` | avec DoctrineBundle, TwigBundle et `admin.enabled` | `admin`, `roots` |
 
-Avec DoctrineBundle, le bundle ajoute aussi en tête de la configuration `doctrine` les types DBAL
-`phil_content_dimension_content_id`, `phil_content_locale`, `phil_content_route_id`, `phil_content_stage`,
-`phil_content_version` et `phil_content_working_copy_id`, et les mappages `PhilContentBundle`,
-`PhilContentBundleRouting` et `PhilContentBundleDraft`.
+Avec DoctrineBundle, le bundle ajoute aussi en tête de la configuration `doctrine` les types DBAL `phil_content_locale`,
+`phil_content_stage` et `phil_content_version`, et les mappages `PhilContentBundle`, `PhilContentBundleRouting` et
+`PhilContentBundleDraft` ; il enregistre les types de ses trois identifiants, sous le nom de leur classe, et associe les
+propriétés `Locale` et `Version` à leurs types.
 
 Chaque classe est listée avec son espace de noms dans [reference.md](reference.md).

@@ -17,14 +17,14 @@
         "ext-mbstring": "*",
         "doctrine/dbal": "^4.6",
         "doctrine/orm": "^3.8",
-        "phil/ddd-bundle": "^0.1@dev || ^0.2@dev",
+        "phil/ddd-bundle": "^0.3@dev",
         "phil/locale-dimensions": "^0.1@dev",
         "phil/markup": "^0.3@dev",
-        "phil/publishing": "^0.1@dev",
-        "phil/sitemap": "^0.1@dev",
+        "phil/publishing": "^0.1.1@dev",
+        "phil/sitemap": "^0.1.1@dev",
         "phil/slug": "^0.1@dev",
         "phil/ujo": "^0.1.2@dev",
-        "phil/url": "^0.1@dev",
+        "phil/url": "^0.1.2@dev",
         "psr/clock": "^1.0",
         "symfony/config": "^8.2",
         "symfony/console": "^8.2",
@@ -44,7 +44,7 @@
         "easycorp/easyadmin-bundle": "^5.10.4",
         "phil/resource": "^0.1@dev",
         "phil/scheduled-transitions-bundle": "^0.2@dev",
-        "phil/search-bundle": "^0.2@dev",
+        "phil/search-bundle": "^0.3@dev",
         "phil/tenancy-bundle": "^0.2@dev",
         "phpunit/phpunit": "^13.4",
         "psr/log": "^3.0",
@@ -87,7 +87,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.3.x-dev"
+            "dev-main": "0.4.x-dev"
         }
     }
 }

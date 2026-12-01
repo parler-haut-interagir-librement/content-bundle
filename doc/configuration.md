@@ -54,6 +54,9 @@ phil_content:
         role: ROLE_EDITOR
         layout: admin/content_layout.html.twig
         timezone: America/Toronto
+
+    # Whether the workflows dispatch workflow.announce after each transition (off by default).
+    workflow_announce: false
 ```
 
 ## Keys
@@ -259,6 +262,19 @@ The index the published contents are fed to ([search.md](search.md)).
 
 The administration of the contents ([administration.md](administration.md)).
 
+### `workflow_announce`
+
+| | |
+|---|---|
+| Type | boolean |
+| Default | `false` |
+| Wires | `Phil\ContentBundle\Application\Publication\ContentWorkflow`, the `phil_content.publication_workflow` service |
+
+Whether the `phil_content` and `phil_content_publication` workflows dispatch `workflow.announce` after each
+transition. The event asks every guard of the transitions then enabled, so it stays off unless a listener needs it
+([publication.md](publication.md#guarding-a-transition)). Every other event of `symfony/workflow` is dispatched
+either way.
+
 ## Services and conditions
 
 The services are registered under their class name and are private, except the controllers — `ContentController`,
@@ -292,9 +308,9 @@ them by class.
 | `ContentDocumentProvider` | with DoctrineBundle and `phil/search-bundle` | `search_index`, `roots`, `locales` |
 | `ContentAdminController` | with DoctrineBundle, TwigBundle and `admin.enabled` | `admin`, `roots` |
 
-With DoctrineBundle, the bundle also prepends to the `doctrine` configuration the DBAL types
-`phil_content_dimension_content_id`, `phil_content_locale`, `phil_content_route_id`, `phil_content_stage`,
-`phil_content_version` and `phil_content_working_copy_id`, and the mappings `PhilContentBundle`,
-`PhilContentBundleRouting` and `PhilContentBundleDraft`.
+With DoctrineBundle, the bundle also prepends to the `doctrine` configuration the DBAL types `phil_content_locale`,
+`phil_content_stage` and `phil_content_version`, and the mappings `PhilContentBundle`, `PhilContentBundleRouting` and
+`PhilContentBundleDraft`; it registers the types of its three identifiers, under the name of their class, and maps
+`Locale` and `Version` properties to their types.
 
 Every class is listed with its namespace in [reference.md](reference.md).

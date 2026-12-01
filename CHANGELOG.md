@@ -4,6 +4,36 @@ All notable changes to `phil/content-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.4.0-alpha - 2026-12-01
+
+### Changed
+
+- Requires `phil/ddd-bundle` 0.3, the minor version published on 2026-12-01, and no earlier one.
+- The identifiers `DimensionContentId`, `RouteId` and `WorkingCopyId` use the concrete `IdentifierType` of
+  `phil/ddd-bundle`, registered under the name of their class: `DimensionContentIdType`, `RouteIdType` and
+  `WorkingCopyIdType` go, with the type names `phil_content_dimension_content_id`, `phil_content_route_id` and
+  `phil_content_working_copy_id`. The bundle tags its identifiers and runs the pass that registers them, with or
+  without `PhilDddBundle`.
+- The columns of the identifiers, the locales and the versions name no type: a `Locale` or `Version` property maps to
+  `phil_content_locale` or `phil_content_version` through the shared typed field mapper. The stage, a backed enum the
+  ORM maps first, keeps `phil_content_stage`.
+- The workflows `phil_content` and `phil_content_publication` no longer dispatch `workflow.announce`, which asked every
+  guard of the transitions enabled after each transition, the application's included, with no one listening.
+  `phil_content.workflow_announce: true` dispatches it again; every other event of `symfony/workflow` is dispatched as
+  before. `ContentWorkflow::create()` and `PublicationWorkflow::create()` take the flag after the dispatcher, and
+  `ContentWorkflow::eventsToDispatch()` gives the events argument of both.
+- The development requirements accept `phil/search-bundle` 0.3, the minor version of its main branch and no earlier one,
+  so that the package installs on its own beside that bundle.
+
+### Security
+
+- Requires `phil/publishing` 0.1.1-alpha, which no longer accepts the vulnerable versions of its own dependencies;
+  earlier versions are no longer accepted.
+- Requires `phil/sitemap` 0.1.1-alpha, which reads an address as a browser does, so that a user name no longer passes
+  for the host; earlier versions are no longer accepted.
+- Requires `phil/url` 0.1.2-alpha, which reads a path as a browser opens it, so that `..` and its encodings no longer
+  get past an allowed prefix; earlier versions are no longer accepted.
+
 ## 0.3.2-alpha - 2026-11-26
 
 ### Changed

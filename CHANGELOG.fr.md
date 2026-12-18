@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=86970e2a51d21b2319cbb04176929e0ab619da3d43bff662285eb62e819d8484 -->
+<!-- phil-dev source-sha256=8200a2646c843825a4f2b5a302d48e948b0788a90a938dd7ece368ddda9bb5ae -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,48 @@
 Tous les changements notables de `phil/content-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.5.0-alpha - 2026-12-18
+
+### Ajouté
+
+- `VersionErasure::erase()` efface une ancienne version d'un contenu, pour répondre à une demande sous la Loi 25 ou le
+  RGPD : ses lignes de brouillon sont retirées, si bien que ni l'historique de l'archive ni une comparaison ne les
+  lisent encore. La dernière version et une version d'où une locale est en ligne sont refusées. L'événement
+  `VersionErased` ne porte que des identifiants.
+- `ContentArchive::compare()` : les champs normalisés qui diffèrent d'une publication à l'autre.
+- Avec `phil/audit-bundle` dans le noyau, `AuditVersionErasures` inscrit chaque version effacée à la piste, sans ce qui
+  a été effacé, dans le segment que nomme `audit_segment` (`content` par défaut).
+
+### Modifié
+
+- Exige `phil/ddd` 0.1 et `phil/ddd-bundle` 0.5 : les erreurs, identifiants et événements du domaine du bundle
+  viennent de `Phil\Ddd\…` (`DomainError`, `InvalidValue`…) au lieu de `Phil\DddBundle\Domain\…`, sans alias. Une
+  application qui les attrape sous leurs anciens noms change ses `use`.
+- Accepte `phil/sitemap` 0.2, la version mineure qu'ouvre sa branche principale, ainsi que 0.1.1.
+- Accepte `phil/url` 0.3, la version mineure qu'ouvre sa branche principale, ainsi que 0.1.6 et 0.2.
+
+### Sécurité
+
+- Droits par genre de contenu : `phil_content.permissions` donne les droits `view`, `create`, `save`, `delete`,
+  `publish`, `history` et `others` de chaque genre à un rôle, `admin.role` par défaut, et `ContentVoter` les décide
+  comme les attributs de `ContentPermission` sur une `ContentReference` ou une clé de ressource. Chaque écran et chaque
+  action de l'administration demande son droit, et ne montre ni bouton ni lien qu'il refuserait ; sur un contenu qui
+  n'est pas celui de l'utilisateur (`ContentOwners`, implémenté par l'application), `others` est demandé aussi.
+  L'administration supprime aussi un contenu, derrière `delete`.
+- L'administration montre l'historique d'un contenu dans une locale et compare deux de ses publications, pour chaque
+  genre, aux seuls détenteurs de `history` : auparavant, une version remplacée ne se lisait que par l'archive publique
+  de `phil_content.archives`, et une application qui montrait l'historique des éditeurs n'avait aucun droit à demander
+  (la leçon de la CVE-2026-44197 de Wagtail, dont la vue de comparaison était ouverte à qui ne pouvait pas modifier).
+- `BodyDataMapper` refuse par `InvalidContent` un corps qui dépasse un budget du compilateur (ses octets, les cellules
+  de ses tableaux, les octets que développent ses variables), comme il refuse une source qui n'est pas valide.
+  `InputTooLarge` et `InputTooComplex` passaient outre et faisaient échouer la requête par une erreur du serveur.
+- Refuse `symfony/security-core` avant la 8.2.2 quand il est installé : le paquet s'en sert à l'exécution quand
+  l'application l'a, et les versions de sécurité de Symfony du 2026-12-16 corrigent les avis sur les versions
+  antérieures, qui ne sont plus acceptées. Les avis corrigés : `symfony/security-core` `CVE-2026-149612`,
+  `CVE-2026-151742` et `CVE-2026-149627`.
+- Exige `phil/markup` 0.5.0-alpha, son dernier correctif de sécurité ; les versions antérieures ne sont plus acceptées.
+- Exige `phil/ujo` 0.3.0-alpha, son dernier correctif de sécurité ; les versions antérieures ne sont plus acceptées.
 
 ## 0.4.4-alpha - 2026-12-16
 

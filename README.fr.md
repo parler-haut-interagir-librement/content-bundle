@@ -1,5 +1,7 @@
-<!-- phil-dev source-sha256=fbdc3d366d1243d79f5b7b302346e5a3e09595f73db7d5cf04a3c4f0ccb097b4 -->
+<!-- phil-dev source-sha256=440aecc4ea53f219908547f7f83319e6bd79a424216f784bf2f2004c0d43c92c -->
 # phil/content-bundle
+
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/parler-haut-interagir-librement/content-bundle/badge)](https://scorecard.dev/viewer/?uri=github.com/parler-haut-interagir-librement/content-bundle)
 
 **Des pages et des articles enregistrés par locale, par étape et par version, et publiés du brouillon à la version en
 ligne.**
@@ -59,6 +61,7 @@ simples types du domaine.
 | `PagePublished` et `PageRetired` de `phil/publishing` à la publication, à la dépublication et à la suppression | Fait, testé sur des ports en mémoire et dans un noyau |
 | Une publication qui perd du contenu refusée, depuis PHP, la console, le workflow et l'administration | Fait, testé |
 | Genres uniques (page d'accueil, coordonnées) et archive datée (page « maintenant ») | Fait, testé sur des ports en mémoire et dans un noyau |
+| Effacement d'une ancienne version (Loi 25), tracé par `phil/audit-bundle` sans ce qui a été effacé | Fait, testé sur des ports en mémoire |
 | Copies de travail : l'enregistrement automatique privé de chaque auteur, brouillons nommés | Fait, testé dans un noyau sur SQLite |
 | Écrans d'administration par les services du bundle, reliés à EasyAdmin | Fait, testé dans un noyau |
 | Alimentation de recherche de `phil/search-bundle` (passages UJO par langue) | Fait, testé dans un noyau sur son adaptateur `dbal` |
@@ -71,12 +74,12 @@ simples types du domaine.
 | Sujet | Ce qu'il couvre |
 |---|---|
 | [Installation](doc/fr/installation.md) | Prérequis, les bundles du framework qui activent le stockage Doctrine et la couche de rendu, l'enregistrement du bundle et le schéma à migrer. |
-| [Configuration](doc/fr/configuration.md) | Chaque clé de `phil_content` — `locales`, `roots`, `entity_manager`, `routes`, `templates`, `default_template`, `preview`, `feed_limit`, `raw_html_role`, `singles`, `archives`, `search_index`, `admin` — avec types, valeurs par défaut, contraintes, un exemple annoté, et les services que chacune branche. |
+| [Configuration](doc/fr/configuration.md) | Chaque clé de `phil_content` — `locales`, `roots`, `entity_manager`, `routes`, `templates`, `default_template`, `preview`, `feed_limit`, `raw_html_role`, `singles`, `archives`, `search_index`, `audit_segment`, `admin` — avec types, valeurs par défaut, contraintes, un exemple annoté, et les services que chacune branche. |
 | [Racines, dimensions et chaînes de repli](doc/fr/dimensions.md) | `DimensionKey` et `Stage`, avec `Locale`, `Version`, `FallbackChain` et `DeclaredLocales` de `phil/locale-dimensions` : le modèle, ses invariants, et la lecture d'une dimension. |
 | [Stockage Doctrine](doc/fr/storage.md) | Les deux entités qu'écrit une application, les classes de base, l'écouteur de mappage, les types DBAL, les dépôts, les références et les identifiants, la racine d'un genre unique, le comportement de la transaction en cas d'échec, et la mise à niveau depuis la version 0.1. |
 | [Capacités](doc/fr/capabilities.md) | Les sept capacités, leurs valeurs, colonnes et règles de validation, le chemin de compilation et de purification du corps, sa conversion en UJO à la publication, le HTML brut pour un rôle de confiance, et les adaptateurs de balisage par défaut. |
 | [Le pipeline](doc/fr/pipeline.md) | Mappeurs de données, fusionneurs et normaliseurs : les clés des données soumises (« Données soumises »), les règles de fusion, et la forme normalisée que reçoivent les gabarits. |
-| [Publication et versions](doc/fr/publication.md) | Les places et transitions du workflow, leur protection, publier et le refus d'une publication qui perd du contenu, les événements de page, dépublier, la planification, l'archive datée, retirer un brouillon, figer et créer des versions, et modifier. |
+| [Publication et versions](doc/fr/publication.md) | Les places et transitions du workflow, leur protection, publier et le refus d'une publication qui perd du contenu, les événements de page, dépublier, la planification, l'archive datée, effacer une version, retirer un brouillon, figer et créer des versions, et modifier. |
 | [Routage](doc/fr/routing.md) | La table de routes et ses invariants, le montage de `ContentController`, les routes à adresse fixe, ce que répond le contrôleur, et la génération d'URL. |
 | [Plan du site, flux et aperçus](doc/fr/sitemap-feeds-previews.md) | Les pages que les contenus donnent au plan du site, avec leurs variantes `hreflang`, le flux Atom d'un genre, les liens signés vers un brouillon, leur portée et leur signature, et la mise à niveau depuis la version 0.1. |
 | [Rendu](doc/fr/rendering.md) | La résolution des gabarits, les variables que reçoit un gabarit, les fonctions Twig `content`, `content_single`, `content_archive`, `content_url`, `content_link_url`, `content_seo` et `content_schema`, et la page d'archive. |
@@ -91,7 +94,7 @@ simples types du domaine.
 ## Prérequis
 
 - PHP 8.5 ou plus récent.
-- Les composants Symfony 8.2 (`dependency-injection`, `config`, `workflow`, `routing`, `http-kernel`, `console`,
+- Les composants Symfony 8.2.2 (`dependency-injection`, `config`, `workflow`, `routing`, `http-kernel`, `console`,
   …), `doctrine/orm` 3.7, `doctrine/dbal` 4.2, `twig/twig` 3.21, `phil/markup`, `phil/locale-dimensions` et
   `phil/ddd-bundle`.
 - Pour le stockage Doctrine et les commandes de console : DoctrineBundle dans le noyau. Pour le contrôleur et les

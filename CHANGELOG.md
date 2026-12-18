@@ -6,6 +6,46 @@ All notable changes to `phil/content-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.5.0-alpha - 2026-12-18
+
+### Added
+
+- `VersionErasure::erase()` erases one older version of a content, to answer a request under Law 25 or the GDPR: its
+  draft rows are removed, so that neither the archive's history nor a comparison reads them again. The latest version
+  and a version a locale is live from are refused. The `VersionErased` event carries identifiers only.
+- `ContentArchive::compare()`: the normalized fields that differ from one publication to another.
+- With `phil/audit-bundle` in the kernel, `AuditVersionErasures` writes each erased version to the trail, without what
+  was erased, in the segment `audit_segment` names (`content` by default).
+
+### Changed
+
+- Requires `phil/ddd` 0.1 and `phil/ddd-bundle` 0.5: the domain errors, identifiers and events of the bundle come
+  from `Phil\Ddd\…` (`DomainError`, `InvalidValue`…) instead of `Phil\DddBundle\Domain\…`, with no alias. An
+  application that catches them by their former names changes its `use`.
+- Accepts `phil/sitemap` 0.2, the minor version its main branch opens, as well as 0.1.1.
+- Accepts `phil/url` 0.3, the minor version its main branch opens, as well as 0.1.6 and 0.2.
+
+### Security
+
+- Rights per kind of content: `phil_content.permissions` gives each kind's `view`, `create`, `save`, `delete`,
+  `publish`, `history` and `others` to a role, `admin.role` by default, and `ContentVoter` decides them as the
+  attributes of `ContentPermission` on a `ContentReference` or a resource key. Every page and action of the
+  administration asks its right, and shows no button nor link it would refuse; on a content that is not the user's own
+  (`ContentOwners`, implemented by the application), `others` is asked as well. The administration also deletes a
+  content, behind `delete`.
+- The administration shows the history of a content in a locale and compares two of its publications, for every kind,
+  only to the holders of `history`: before, a version that was replaced was only readable through the public archive
+  of `phil_content.archives`, and an application that showed the editors' history had no right to ask (the lesson of
+  Wagtail's CVE-2026-44197, whose comparison view was open to whoever could not edit).
+- `BodyDataMapper` refuses a body over a budget of the compiler — its bytes, the cells of its tables, the bytes its
+  variables expand to — by `InvalidContent`, as it refuses a source that is not valid. `InputTooLarge` and
+  `InputTooComplex` went past it and failed the request with a server error.
+- Refuses `symfony/security-core` before 8.2.2 when installed: the package runs it when the application has it, and the
+  security releases of Symfony of 2026-12-16 fix the advisories on the earlier versions, which are no longer accepted.
+  The advisories fixed: `symfony/security-core` `CVE-2026-149612`, `CVE-2026-151742` and `CVE-2026-149627`.
+- Requires `phil/markup` 0.5.0-alpha, its latest security release; earlier versions are no longer accepted.
+- Requires `phil/ujo` 0.3.0-alpha, its latest security release; earlier versions are no longer accepted.
+
 ## 0.4.4-alpha - 2026-12-16
 
 ### Security

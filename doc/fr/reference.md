@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=dd2afae21c34c385b60d27b8f4ffe8fe9418ba0c49f4b1afa0e79c68ae29f44d -->
+<!-- phil-dev source-sha256=46c57df374d6394840e553eac5e245b4b84b331d9a40fdefb76d2a0865499597 -->
 # Référence de l'API
 
 Chaque classe et interface du bundle, par couche. Tous les espaces de noms sont sous `Phil\ContentBundle`. « Port »
@@ -89,7 +89,7 @@ bundle. Chaque entrée ici est implémentée et testée ; ce qui n'est pas comme
 
 ### `Domain\Exception`
 
-Chaque classe implémente `Phil\DddBundle\Domain\Exception\DomainError`.
+Chaque classe implémente `Phil\Ddd\Exception\DomainError`.
 
 | Classe | Étend | Quand |
 |---|---|---|
@@ -113,6 +113,7 @@ Chaque classe implémente `Phil\DddBundle\Domain\Exception\DomainError`.
 | `Editing\AuthorRawHtml` | implémenté | La permission d'écrire du HTML brut de l'auteur de la révision en cours : l'utilisateur au travail, ou l'auteur de la copie de travail appliquée |
 | `Publication\PageEvents` | implémenté | Les événements `PagePublished` et `PageRetired` de `phil/publishing`, lus sur la ligne en ligne |
 | `Publication\ContentArchive`, `Publication\ArchivedVersion` | implémenté, valeur | L'archive datée d'un genre, et une publication qu'elle contient |
+| `Publication\VersionErasure`, `Publication\VersionErased` | implémenté, événement | L'effacement d'une ancienne version, et son annonce |
 | `Publication\ScheduledPublication` | valeur | Une transition prévue pour un moment |
 | `Content\ContentRootFactory` | port | Construit une nouvelle racine d'un genre |
 | `Persistence\ContentTransaction` | port | L'unité de travail d'une opération |
@@ -123,6 +124,7 @@ Chaque classe implémente `Phil\DddBundle\Domain\Exception\DomainError`.
 | `Pipeline\ContentNormalizer` | implémenté | Exécute chaque normaliseur, refuse une clé répétée |
 | `DataMapper\TemplateDataMapper`, `SeoDataMapper`, `ExcerptDataMapper`, `LinkDataMapper`, `RoutableDataMapper`, `BodyDataMapper` | implémenté | Un mappeur de données par capacité (aucun pour le workflow) |
 | `DataMapper\SubmittedData` | implémenté | Lecteurs typés des données soumises |
+| `Contract\ContentOwners` | port | À qui appartient un contenu : tout autre utilisateur se voit demander le droit `others` |
 | `Contract\RawHtmlPermission` | port | Si l'utilisateur au travail a le rôle de confiance : les corps qu'il écrit le retiennent, montrent son HTML brut et le gardent une fois publiés, par n'importe qui |
 | `Merger\TemplateMerger`, `WorkflowMerger`, `SeoMerger`, `ExcerptMerger`, `LinkMerger`, `RoutableMerger`, `BodyMerger` | implémenté | Un fusionneur par capacité |
 | `Normalizer\TemplateNormalizer`, `WorkflowNormalizer`, `SeoNormalizer`, `ExcerptNormalizer`, `LinkNormalizer`, `RoutableNormalizer`, `BodyNormalizer` | implémenté | Un normaliseur par capacité |
@@ -171,7 +173,7 @@ Chaque classe implémente `Phil\DddBundle\Domain\Exception\DomainError`.
 | `ResourceRoutes` | Les routes Symfony qui servent chaque genre |
 | `ContentCanonicalAddresses` | Adaptateur de `CanonicalAddresses` sur le routeur |
 | `ArchiveController` | Sert une version datée d'un contenu d'un genre archivé |
-| `ContentAdminController` | L'administration : liste, création, écran de modification, enregistrement automatique |
+| `ContentAdminController` | L'administration : liste, création, écran de modification, enregistrement automatique, historique ; chaque écran demande son droit |
 | `FeedController`, `PreviewController`, `PreviewLinks` | Les flux Atom, les aperçus de brouillons et leurs liens signés, liés au locataire ou à l'hôte, avec la version de leur signature |
 
 ### `Infrastructure\EasyAdmin`
@@ -202,6 +204,13 @@ Chaque classe implémente `Phil\DddBundle\Domain\Exception\DomainError`.
 | `Markup\UjoBodyConverter` | Adaptateur de `BodyConverter` et de `ConversionLosses` : les lecteurs de `phil/markup`, l'encodeur de `phil/ujo`, compilé et purifié |
 | `Markup\RawHtmlRole` | Adaptateur de `RawHtmlPermission` : le rôle de confiance de `raw_html_role`, vérifié par le vérificateur d'autorisation de Symfony |
 | `Markup\RawHtmlAuthorPass` | Passe de compilation : avec une `RawHtmlPermission`, l'enveloppe dans `AuthorRawHtml` pour `BodyDataMapper` et `WorkingCopies`, et dit à `UjoBodyConverter` que le HTML brut est configuré |
+
+### `Infrastructure\Security`
+
+| Classe | Rôle |
+|---|---|
+| `Security\ContentPermission` | Énumération des sept attributs `phil_content.*`, un par droit de `permissions` |
+| `Security\ContentVoter` | *Voter* : le rôle que chaque genre donne à chaque droit, et le droit `others` sur un contenu qui n'est pas celui de l'utilisateur |
 
 ### `Infrastructure\Twig`
 

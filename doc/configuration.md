@@ -48,12 +48,21 @@ phil_content:
     # The index of phil/search-bundle the published contents are fed to (the default).
     search_index: content
 
+    # The segment of the trail of phil/audit-bundle each erased version is written to (the default).
+    audit_segment: content
+
     # The administration, linked from an EasyAdmin back office.
     admin:
         enabled: true
         role: ROLE_EDITOR
         layout: admin/content_layout.html.twig
         timezone: America/Toronto
+
+    # The role of each right, per kind; a right left out asks admin.role.
+    permissions:
+        news:
+            publish: ROLE_CHIEF
+            others: ROLE_CHIEF
 
     # Whether the workflows dispatch workflow.announce after each transition (off by default).
     workflow_announce: false
@@ -246,12 +255,24 @@ to its editors.
 
 The index the published contents are fed to ([search.md](search.md)).
 
+### `audit_segment`
+
+| | |
+|---|---|
+| Type | string, not empty |
+| Default | `content` |
+| Wires | `Phil\ContentBundle\Infrastructure\Audit\AuditVersionErasures` |
+| Requires | `phil/audit-bundle` in the kernel |
+
+The segment of the trail each erased version is written to, without what was erased
+([publication.md](publication.md#erasing-one-version)).
+
 ### `admin`
 
 | Key | Type | Default | Holds |
 |---|---|---|---|
 | `enabled` | boolean | `false` | Whether the administration is registered |
-| `role` | string | `ROLE_ADMIN` | The role every page of the administration asks |
+| `role` | string | `ROLE_ADMIN` | The role every page of the administration asks, and each right `permissions` leaves out |
 | `layout` | string | `@PhilContent/admin/layout.html.twig` | The Twig layout the pages extend, with a `title` and a `content` block |
 | `timezone` | string | `UTC` | The time zone of the moments the administration shows and schedules, an identifier PHP knows: `America/Toronto` |
 
@@ -261,6 +282,19 @@ The index the published contents are fed to ([search.md](search.md)).
 | Requires | DoctrineBundle, TwigBundle, SecurityBundle with the CSRF protection, `symfony/translation` for its labels |
 
 The administration of the contents ([administration.md](administration.md)).
+
+### `permissions`
+
+| | |
+|---|---|
+| Type | map of a resource key of `roots` to a map of rights, each a role, not empty |
+| Default | `{}`: every right of every kind asks `admin.role` |
+| Wires | `Phil\ContentBundle\Infrastructure\Security\ContentVoter`, tagged `security.voter`, with `ContentOwners` when the application has one |
+| Requires | SecurityBundle, or `admin.enabled` |
+
+The rights are `view`, `create`, `save`, `delete`, `publish`, `history` and `others`
+([administration.md](administration.md#rights)). A kind that is not the resource key of a root, an unknown right or an
+empty role is refused when the container is built.
 
 ### `workflow_announce`
 
@@ -301,12 +335,15 @@ them by class.
 | `ContentUrlProvider`, `FeedController`, `PreviewController`, `PreviewLinks`, `phil:content:preview-link` | with DoctrineBundle and TwigBundle | `routes`, `preview`, `feed_limit` |
 | `SingleKinds` | always | `singles` |
 | `ContentArchive` | always | `archives` |
+| `VersionErasure` (public) | always; it announces with an `event_dispatcher` | — |
+| `AuditVersionErasures` | with `phil/audit-bundle` | `audit_segment` |
 | `PageEvents` | always; it builds events with an `event_dispatcher` and `CanonicalAddresses` | — |
 | `ContentCanonicalAddresses` (alias `CanonicalAddresses`), `ArchiveController` | with DoctrineBundle and TwigBundle | `routes`, the kernel's debug mode |
 | `DoctrineWorkingCopyRepository` (alias `WorkingCopyRepository`), `WorkingCopies` | with DoctrineBundle | `entity_manager`, the container's `clock` |
 | `PublicationReferences`, `PublicationSubjects`, `ScheduledTransitionsPublicationSchedule` (alias `PublicationSchedule`) | with DoctrineBundle and `phil/scheduled-transitions-bundle` | `roots` |
 | `ContentDocumentProvider` | with DoctrineBundle and `phil/search-bundle` | `search_index`, `roots`, `locales` |
-| `ContentAdminController` | with DoctrineBundle, TwigBundle and `admin.enabled` | `admin`, `roots` |
+| `ContentAdminController`, `phil_content.editor_history` (a `ContentArchive` of every kind) | with DoctrineBundle, TwigBundle and `admin.enabled` | `admin`, `roots` |
+| `ContentVoter` | with SecurityBundle or `admin.enabled` | `permissions`, `admin.role`, `roots`, `ContentOwners` when present |
 
 With DoctrineBundle, the bundle also prepends to the `doctrine` configuration the DBAL types `phil_content_locale`,
 `phil_content_stage` and `phil_content_version`, and the mappings `PhilContentBundle`, `PhilContentBundleRouting` and

@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8200a2646c843825a4f2b5a302d48e948b0788a90a938dd7ece368ddda9bb5ae -->
+<!-- phil-dev source-sha256=5a4654c4bec3022e4e029e1a1a54eefb8997313fbe1ba53af9db4c6ba0730d5d -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,23 @@
 Tous les changements notables de `phil/content-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.5.1-alpha - 2026-12-22
+
+### Modifié
+
+- Les dépendances de développement prennent `phil/audit-bundle` 0.4, `phil/search-bundle` 0.5 et `phil/tenancy-bundle`
+  0.3, les versions mineures publiées le 2026-12-18, et aucune plus ancienne.
+- Les dépendances de développement prennent `phil/scheduled-transitions-bundle` 0.3, la version mineure qui sort avec
+  lui, et aucune plus ancienne.
+- Un test tient la liste des contenus à son nombre de requêtes, trois par élément au plus. Les dépendances de
+  développement prennent `phil/dev-tools`, dont `QueryBudget` les compte.
+
+### Sécurité
+
+- Exige `twig/twig` 3.32.1 : la version de sécurité de Twig du 2026-12-21 corrige les avis sur les versions antérieures,
+  qui ne sont plus acceptées. Les avis corrigés : `CVE-2026-156287` (élevé), `CVE-2026-156288`, `CVE-2026-156285` et
+  `CVE-2026-156286`.
 
 ## 0.5.0-alpha - 2026-12-18
 

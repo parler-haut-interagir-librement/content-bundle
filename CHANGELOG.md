@@ -6,6 +6,22 @@ All notable changes to `phil/content-bundle` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.5.2-alpha - 2026-12-26
+
+### Changed
+
+- The development requirements take `phil/search-bundle` 0.6, the minor version released with it, and no earlier one.
+- Accepts `phil/ujo` 0.4, the minor version its main branch opens, as well as 0.3.
+- The development requirements name `phil/bench`, which runs the benchmarks.
+
+### Security
+
+- Refuses `phil/audit-bundle` before 0.4.2-alpha, its latest security release, when installed; earlier versions are no
+  longer accepted.
+- Requires `phil/markup` 0.6.0-alpha, its latest security release; earlier versions are no longer accepted.
+- Refuses `phil/tenancy-bundle` before 0.4.0-alpha, its latest security release, when installed; earlier versions are no
+  longer accepted.
+
 ## 0.5.1-alpha - 2026-12-22
 
 ### Changed

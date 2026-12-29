@@ -18,7 +18,7 @@
         "doctrine/dbal": "^4.6",
         "doctrine/orm": "^3.8",
         "phil/ddd": "^0.1@dev",
-        "phil/ddd-bundle": "^0.5@dev",
+        "phil/ddd-bundle": "^0.5@dev || ^0.6@dev",
         "phil/locale-dimensions": "^0.1@dev",
         "phil/markup": "^0.6@dev",
         "phil/publishing": "^0.1.1@dev",
@@ -46,10 +46,14 @@
         "phil/audit-bundle": "^0.4.2@dev",
         "phil/bench": "^0.1@dev",
         "phil/dev-tools": "^0.9@alpha",
+        "phil/highlight-bundle": "^0.1@dev",
+        "phil/markup-bundle": "^0.1@dev",
+        "phil/privacy-bundle": "^0.6@dev || ^0.7@dev",
         "phil/resource": "^0.1@dev",
         "phil/scheduled-transitions-bundle": "^0.3@dev",
         "phil/search-bundle": "^0.6@dev",
         "phil/tenancy-bundle": "^0.4@dev",
+        "phil/ujo-bundle": "^0.1@dev",
         "phpunit/phpunit": "^13.4",
         "psr/log": "^3.0",
         "symfony/browser-kit": "^8.2.2",
@@ -57,7 +61,9 @@
         "symfony/css-selector": "^8.2",
         "symfony/dom-crawler": "^8.2.2",
         "symfony/event-dispatcher": "^8.2",
+        "symfony/filesystem": "^8.2",
         "symfony/framework-bundle": "^8.2",
+        "symfony/process": "^8.2",
         "symfony/security-bundle": "^8.2.2",
         "symfony/security-core": "^8.2.2",
         "symfony/security-csrf": "^8.2",
@@ -74,6 +80,7 @@
     "suggest": {
         "easycorp/easyadmin-bundle": "For the link of the administration in an EasyAdmin back office (ContentAdmin)",
         "phil/audit-bundle": "To write each erased version to the audit trail, without what was erased (VersionErasure)",
+        "phil/privacy-bundle": "For an author's autosaves and named drafts in the export and the erasure of their data",
         "phil/scheduled-transitions-bundle": "To publish and take offline at a set moment (PublicationSchedule)",
         "phil/search-bundle": "To feed the published contents to a search index (ContentDocumentProvider)",
         "phil/tenancy-bundle": "To bind the preview links to the active tenant rather than to the host",
@@ -95,7 +102,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.5.x-dev"
+            "dev-main": "0.6.x-dev"
         }
     }
 }

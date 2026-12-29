@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=2e870ad84ed06a38781474972b6b0bdd48ba6e0591144972d33f9e580dd850d0 -->
+<!-- phil-dev source-sha256=334592bcef8c55539e7b16e741f1d4d9316c7ca42702a42fbfefa7ff8392b040 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,54 @@
 Tous les changements notables de `phil/content-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.6.0-alpha - 2026-12-29
+
+Une nouvelle table, `phil_content_approved_draft`, à migrer avant que le nouveau code serve des requêtes
+([doc/fr/storage.md](doc/fr/storage.md#mise-à-niveau-depuis-052)).
+
+### Ajouté
+
+- Avec `phil/privacy-bundle`, les enregistrements automatiques et les brouillons nommés d'un auteur sont dans l'export de
+  ses données. L'effacement supprime les enregistrements automatiques et retire le nom de l'auteur des brouillons nommés,
+  qui restent avec le contenu. Sans ce bundle, `Application\Editing\AuthorPrivacy` fait de même en PHP.
+
+### Modifié
+
+- Accepte `phil/ddd-bundle` 0.6, la version mineure qu'ouvre sa branche principale, ainsi que 0.5.
+- « Publier », dans l'administration, enregistre et publie en une seule transaction : une publication refusée
+  n'enregistre plus le brouillon ; l'écran garde toujours ce qui a été saisi.
+- Les ports de persistance gagnent une méthode chacun : `ContentRootRepository::lock()` et
+  `DimensionContentRepository::refresh()`. Une application qui les implémente l'ajoute.
+- L'événement `VersionErased` a une valeur de plus, `copies`, avant `erasedBy` ; la piste de `phil/audit-bundle`
+  l'inscrit.
+- Le port `WorkingCopyRepository` gagne `findAllBy()` : une application qui l'implémente l'ajoute.
+- `PublicationSchedule::schedule()` lève `ContentNotFound` pour la publication d'un contenu qui n'existe pas.
+- Les dépendances de développement nomment `phil/highlight-bundle` et `phil/ujo-bundle`, que les essais emploient.
+
+### Corrigé
+
+- Un brouillon trop long, trop complexe ou d'un format inconnu reçoit un refus clair dans l'administration, et non une
+  erreur 500.
+- Avec `phil/markup-bundle`, les contenus se publient par son compilateur, avec les formats qu'il ajoute, quel que soit
+  l'ordre des bundles. Sans lui, le texte publié passe par le `HtmlRenderer` de l'application : la coloration et la
+  typographie s'appliquent.
+
+### Sécurité
+
+- Deux personnes qui modifient le même brouillon n'effacent plus en silence le travail l'une de l'autre. La seconde est
+  refusée, garde ce qu'elle a saisi et voit ce que dit maintenant le brouillon ; un nom ou un numéro de téléphone retiré
+  par la première ne revient plus. En PHP, `ContentManager::draftRevision()` donne la révision que prennent `edit()`,
+  `editAndPublish()`, `publish()` et `removeDraft()`. Une application qui a remplacé le gabarit de modification y ajoute
+  le champ caché `revision`.
+- Une personne qui peut enregistrer un brouillon, sans pouvoir le publier, ne change plus ce qu'une publication planifiée
+  met en ligne : la publication tient au brouillon avec lequel elle a été planifiée, et un brouillon modifié depuis reste
+  un brouillon. L'écran de modification le dit, et planifier de nouveau approuve le brouillon tel qu'il est alors.
+  **Planifiez de nouveau les publications prévues avant la mise à niveau** : elles n'ont pas de brouillon approuvé. Un
+  `publish` planifié par le `Scheduler` lui-même met encore en ligne le plus récent brouillon.
+- Effacer une version (`VersionErasure`) efface aussi chaque enregistrement automatique et chaque brouillon nommé du
+  contenu, qui pouvait répéter ce qui devait partir. **Effacez de nouveau les versions effacées avant la mise à niveau** :
+  l'appel retire maintenant les copies restées en place.
 
 ## 0.5.2-alpha - 2026-12-26
 

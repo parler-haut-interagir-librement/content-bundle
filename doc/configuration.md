@@ -51,6 +51,9 @@ phil_content:
     # The segment of the trail of phil/audit-bundle each erased version is written to (the default).
     audit_segment: content
 
+    # Whether the published contents give the sitemap their pages (the default).
+    sitemap: true
+
     # The administration, linked from an EasyAdmin back office.
     admin:
         enabled: true
@@ -183,13 +186,15 @@ that is not `TemplateCapable`. Without it, such a row makes `TemplateResolver::r
 
 | | |
 |---|---|
-| Type | map: `secret` (string, not empty), `ttl` (integer, 60 or more) |
-| Default | `secret: '%kernel.secret%'`, `ttl: 604800` (a week) |
+| Type | map: `secret` (string, not empty), `previous_secrets` (list of strings, none empty, seven at most), `ttl` (integer, 60 or more) |
+| Default | `secret: '%kernel.secret%'`, `previous_secrets: []`, `ttl: 604800` (a week) |
 | Wires | `Phil\ContentBundle\Infrastructure\Http\PreviewLinks` |
 
 What preview links are signed with, and how many seconds they stay valid. A link is bound to the active tenant of
 `phil/tenancy-bundle` when the bundle is installed and a tenant is active, to its host otherwise, so the secret may be
-shared ([sitemap-feeds-previews.md](sitemap-feeds-previews.md#the-scope-of-a-link)).
+shared ([sitemap-feeds-previews.md](sitemap-feeds-previews.md#the-scope-of-a-link)). `previous_secrets` lists the
+secrets that `secret` replaced, the latest first: the links signed under them open until they expire
+([sitemap-feeds-previews.md](sitemap-feeds-previews.md#changing-the-secret)).
 
 ### `feed_limit`
 
@@ -267,6 +272,18 @@ The index the published contents are fed to ([search.md](search.md)).
 The segment of the trail each erased version is written to, without what was erased
 ([publication.md](publication.md#erasing-one-version)).
 
+### `sitemap`
+
+| | |
+|---|---|
+| Type | boolean |
+| Default | `true` |
+| Wires | `Phil\ContentBundle\Infrastructure\Sitemap\ContentUrlProvider` |
+
+Whether the published contents give `phil/sitemap-bundle` their pages. At `false` the provider is not registered: for an
+application whose own `UrlProvider` lists them, or that keeps them out
+([sitemap-feeds-previews.md](sitemap-feeds-previews.md#the-sitemap)).
+
 ### `admin`
 
 | Key | Type | Default | Holds |
@@ -332,7 +349,8 @@ them by class.
 | `DoctrineDimensionContentRepository`, `DoctrineRouteRepository`, `DoctrineContentRootRepository`, `DoctrinePublishedRowRepository`, `DoctrineContentTransaction`, `DoctrineSingleRootRepository`, `DoctrineApprovedDraftRepository`, `ConstructorContentRootFactory`, aliased to their ports | with DoctrineBundle | `entity_manager`, `roots` |
 | the five `phil:content:*` commands | with DoctrineBundle | — |
 | `ContentController`, `ContentUrlGenerator`, `ContentExtension`, `ContentRuntime` | with DoctrineBundle and TwigBundle | `routes`, `templates`, `default_template` |
-| `ContentUrlProvider`, `FeedController`, `PreviewController`, `PreviewLinks`, `phil:content:preview-link` | with DoctrineBundle and TwigBundle | `routes`, `preview`, `feed_limit` |
+| `ContentUrlProvider` | with DoctrineBundle and TwigBundle, unless `sitemap` is `false` | `routes`, `sitemap` |
+| `FeedController`, `PreviewController`, `PreviewLinks`, `phil:content:preview-link` | with DoctrineBundle and TwigBundle | `routes`, `preview`, `feed_limit` |
 | `SingleKinds` | always | `singles` |
 | `ContentArchive` | always | `archives` |
 | `VersionErasure` (public) | always; it announces with an `event_dispatcher` | — |

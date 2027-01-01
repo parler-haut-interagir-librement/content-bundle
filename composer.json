@@ -18,7 +18,7 @@
         "doctrine/dbal": "^4.6",
         "doctrine/orm": "^3.8",
         "phil/ddd": "^0.1@dev",
-        "phil/ddd-bundle": "^0.5@dev || ^0.6@dev",
+        "phil/ddd-bundle": "^0.5@dev || ^0.6@dev || ^0.7@dev",
         "phil/locale-dimensions": "^0.1@dev",
         "phil/markup": "^0.6@dev",
         "phil/publishing": "^0.1.1@dev",
@@ -43,7 +43,7 @@
         "ext-intl": "*",
         "doctrine/doctrine-bundle": "^3.4",
         "easycorp/easyadmin-bundle": "^5.11.2",
-        "phil/audit-bundle": "^0.4.2@dev",
+        "phil/audit-bundle": "^0.4.2@dev || ^0.5@dev",
         "phil/bench": "^0.1@dev",
         "phil/dev-tools": "^0.9@alpha",
         "phil/highlight-bundle": "^0.1@dev",
@@ -52,7 +52,7 @@
         "phil/resource": "^0.1@dev",
         "phil/scheduled-transitions-bundle": "^0.3@dev",
         "phil/search-bundle": "^0.6@dev",
-        "phil/tenancy-bundle": "^0.4@dev",
+        "phil/tenancy-bundle": "^0.4@dev || ^0.5@dev",
         "phil/ujo-bundle": "^0.1@dev",
         "phpunit/phpunit": "^13.4",
         "psr/log": "^3.0",
@@ -83,7 +83,7 @@
         "phil/privacy-bundle": "For an author's autosaves and named drafts in the export and the erasure of their data",
         "phil/scheduled-transitions-bundle": "To publish and take offline at a set moment (PublicationSchedule)",
         "phil/search-bundle": "To feed the published contents to a search index (ContentDocumentProvider)",
-        "phil/tenancy-bundle": "To bind the preview links to the active tenant rather than to the host",
+        "phil/tenancy-bundle": "To give each tenant its own addresses, single contents and search results, and bind the preview links to the active tenant rather than to the host",
         "symfony/security-core": "To let a trusted role publish raw HTML (raw_html_role), and for the administration (admin.enabled)",
         "symfony/security-csrf": "For the administration (admin.enabled), with symfony/security-core",
         "symfony/translation": "For the administration in English and French"
@@ -102,7 +102,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.6.x-dev"
+            "dev-main": "0.7.x-dev"
         }
     }
 }

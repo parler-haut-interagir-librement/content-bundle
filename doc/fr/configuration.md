@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=470d98633b4cd479b589524e2b7c8624833f3abfa8c125aeca7b87f9d56da1d0 -->
+<!-- phil-dev source-sha256=78796fb59a15726d6a9bdbe2266b1c419ce4abc837473db51942c871fb52fc35 -->
 # Référence de la configuration
 
 La configuration du bundle se trouve sous `phil_content`. Chaque clé est facultative. Une configuration vide construit
@@ -51,6 +51,9 @@ phil_content:
 
     # The segment of the trail of phil/audit-bundle each erased version is written to (the default).
     audit_segment: content
+
+    # Si les contenus publiés donnent leurs pages au plan du site (la valeur par défaut).
+    sitemap: true
 
     # The administration, linked from an EasyAdmin back office.
     admin:
@@ -185,13 +188,15 @@ requête.
 
 | | |
 |---|---|
-| Type | table : `secret` (chaîne, non vide), `ttl` (entier, 60 ou plus) |
-| Valeur par défaut | `secret: '%kernel.secret%'`, `ttl: 604800` (une semaine) |
+| Type | table : `secret` (chaîne, non vide), `previous_secrets` (liste de chaînes, aucune vide, sept au plus), `ttl` (entier, 60 ou plus) |
+| Valeur par défaut | `secret: '%kernel.secret%'`, `previous_secrets: []`, `ttl: 604800` (une semaine) |
 | Branche | `Phil\ContentBundle\Infrastructure\Http\PreviewLinks` |
 
 Ce avec quoi les liens d'aperçu sont signés, et combien de secondes ils restent valides. Un lien est lié au locataire
 actif de `phil/tenancy-bundle` quand le bundle est installé et qu'un locataire est actif, à son hôte sinon : le secret
 peut donc être partagé ([sitemap-feeds-previews.md](sitemap-feeds-previews.md#la-portée-dun-lien)).
+`previous_secrets` liste les secrets que `secret` a remplacés, le plus récent d'abord : les liens signés avec eux
+s'ouvrent jusqu'à leur expiration ([sitemap-feeds-previews.md](sitemap-feeds-previews.md#changer-le-secret)).
 
 ### `feed_limit`
 
@@ -272,6 +277,18 @@ L'index auquel les contenus publiés sont fournis ([search.md](search.md)).
 Le segment de la piste où va chaque version effacée, sans ce qui a été effacé
 ([publication.md](publication.md#effacer-une-version)).
 
+### `sitemap`
+
+| | |
+|---|---|
+| Type | booléen |
+| Valeur par défaut | `true` |
+| Branche | `Phil\ContentBundle\Infrastructure\Sitemap\ContentUrlProvider` |
+
+Si les contenus publiés donnent leurs pages à `phil/sitemap-bundle`. À `false`, le fournisseur n'est pas enregistré :
+pour une application dont le `UrlProvider` les énumère lui-même, ou qui ne les y veut pas
+([sitemap-feeds-previews.md](sitemap-feeds-previews.md#le-plan-du-site)).
+
 ### `admin`
 
 | Clé | Type | Valeur par défaut | Contient |
@@ -336,7 +353,8 @@ Les services sont enregistrés sous leur nom de classe et sont privés, sauf les
 | `DoctrineDimensionContentRepository`, `DoctrineRouteRepository`, `DoctrineContentRootRepository`, `DoctrinePublishedRowRepository`, `DoctrineContentTransaction`, `DoctrineSingleRootRepository`, `DoctrineApprovedDraftRepository`, `ConstructorContentRootFactory`, avec des alias vers leurs ports | avec DoctrineBundle | `entity_manager`, `roots` |
 | les cinq commandes `phil:content:*` | avec DoctrineBundle | — |
 | `ContentController`, `ContentUrlGenerator`, `ContentExtension`, `ContentRuntime` | avec DoctrineBundle et TwigBundle | `routes`, `templates`, `default_template` |
-| `ContentUrlProvider`, `FeedController`, `PreviewController`, `PreviewLinks`, `phil:content:preview-link` | avec DoctrineBundle et TwigBundle | `routes`, `preview`, `feed_limit` |
+| `ContentUrlProvider` | avec DoctrineBundle et TwigBundle, sauf si `sitemap` est `false` | `routes`, `sitemap` |
+| `FeedController`, `PreviewController`, `PreviewLinks`, `phil:content:preview-link` | avec DoctrineBundle et TwigBundle | `routes`, `preview`, `feed_limit` |
 | `SingleKinds` | toujours | `singles` |
 | `ContentArchive` | toujours | `archives` |
 | `VersionErasure` (public) | toujours ; il annonce avec un `event_dispatcher` | — |

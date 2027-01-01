@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=334592bcef8c55539e7b16e741f1d4d9316c7ca42702a42fbfefa7ff8392b040 -->
+<!-- phil-dev source-sha256=fdbc179c91b4c360b400755ff260679fc8b757033d70c0d26c36b1026adc7959 -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,59 @@
 Tous les changements notables de `phil/content-bundle` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.7.0-alpha - 2027-01-01
+
+Deux tables changent, `phil_content_route` et `phil_content_single_root`, à migrer
+avant que le nouveau code serve des requêtes ([doc/storage.md](doc/fr/storage.md#mise-à-niveau-depuis-06)).
+
+### Ajouté
+
+- `phil_content.sitemap`, `true` par défaut : à `false`, les contenus ne donnent plus leurs pages à
+  `phil/sitemap-bundle`, pour une application dont le `UrlProvider` le fait.
+- `preview.previous_secrets` : les liens d'aperçu signés sous un ancien secret s'ouvrent encore jusqu'à leur
+  expiration ; les nouveaux liens sont signés avec `preview.secret` seulement. Après une fuite, n'y mettez pas le
+  secret volé.
+
+### Modifié
+
+- Accepte `phil/ddd-bundle` 0.7, la version mineure qu'ouvre sa branche principale, ainsi que 0.5 et 0.6.
+- `RouteUpdater`, `DoctrineRouteRepository` et `DoctrineSingleRootRepository` reçoivent un `ContentTenant` ; un test
+  qui les construit passe `new SharedByAll()`.
+- L'identifiant d'un document de recherche d'un genre propre à un locataire commence par une empreinte de ce
+  locataire. Une application qui y lisait le contenu prend le filtre `reference`.
+- Les dépendances de développement acceptent `phil/tenancy-bundle` 0.5, la version mineure qu'ouvre sa branche
+  principale, en plus de la 0.4.
+- Les dépendances de développement acceptent `phil/audit-bundle` 0.5, la version mineure qu'ouvre sa branche
+  principale, en plus de la 0.4.
+
+### Corrigé
+
+- Une application qui a son propre bundle nommé `PhilMarkupBundle` compile de nouveau : le compilateur et le purificateur
+  par défaut ne sont laissés de côté que si leurs services existent, et non plus quand un bundle porte le nom de celui de
+  `phil/markup-bundle`.
+- Un ancien slug trouvé dans une langue de repli ne redirige que vers son propre contenu : dans la langue demandée
+  quand l'adresse y mène, sinon dans la langue de l'adresse. Il pouvait mener à un autre contenu, ou à une page
+  introuvable.
+- La redirection permanente d'un ancien slug est revérifiée (`Cache-Control: no-cache`) : un slug remis en place ne
+  tourne plus en boucle dans un navigateur qui avait gardé la redirection.
+- Une ligne dont la source du texte n'a que des espaces, écrite hors du bundle, se lit comme une ligne sans texte.
+  Elle faisait échouer sa page, les listes et le plan du site.
+- Un moment tapé dans l'heure qui se répète, quand on recule l'heure, est son premier passage, dans tous les fuseaux.
+  À Paris ou à Londres, la publication partait une heure trop tard.
+- Un contenu dont l'adresse canonique est sur un autre hôte sort du plan du site, et des adresses de ses traductions.
+- Enregistrer la page de modification n'écrit que les champs changés. Une valeur commune aux langues n'est plus
+  recopiée sur la langue, et une case que personne n'a réglée n'est plus écrite `false`.
+- La date de publication et celle d'une copie de travail sont relues en UTC, quel que soit le fuseau de PHP. Une
+  application qui corrigeait l'écart retire sa correction.
+
+### Sécurité
+
+- Les adresses et les contenus uniques d'un genre dont la racine est `#[TenantScoped]` appartiennent à leur locataire.
+  Un locataire pouvait prendre l'adresse de la page d'un autre, qui répondait alors 404. Passez la migration, puis
+  `phil:content:tenancy:assign`.
+- Les documents d'un genre propre à un locataire nomment ce locataire, et une recherche ne montre que ceux du
+  locataire actif. Refaites l'index avec `phil:search:reindex`.
 
 ## 0.6.0-alpha - 2026-12-29
 

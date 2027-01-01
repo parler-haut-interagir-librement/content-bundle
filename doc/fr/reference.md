@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=95234659d05381568e8973f75e2a007c2d46ef053db9c138b2b66f8a95757efc -->
+<!-- phil-dev source-sha256=db3fb4337da1c94d9813a863e2f08255bb6b04fb4684ab61e346e6badad46c52 -->
 # Référence de l'API
 
 Chaque classe et interface du bundle, par couche. Tous les espaces de noms sont sous `Phil\ContentBundle`. « Port »
@@ -22,7 +22,7 @@ bundle. Chaque entrée ici est implémentée et testée ; ce qui n'est pas comme
 | `AbstractContentRoot` | implémenté, superclasse mappée | Base des entités racines de l'application : `dimensionContentClass()`, `resourceKey()` |
 | `AbstractDimensionContent` | implémenté, superclasse mappée | Base des entités de ligne de l'application : colonnes d'identifiant et de dimension, constructeur final |
 | `DimensionContentId` | implémenté | Identifiant de substitution UUIDv7 d'une ligne (`Identifier` de `phil/ddd-bundle`) |
-| `SingleRoot` | implémenté, entité | Entité de `phil_content_single_root` : l'unique racine d'un genre unique, sa clé de ressource en clé primaire |
+| `SingleRoot` | implémenté, entité | Entité de `phil_content_single_root` : l'unique racine d'un genre unique, celle d'un locataire quand le genre appartient aux locataires |
 
 ### `Domain\Dimension`
 
@@ -109,6 +109,7 @@ Chaque classe implémente `Phil\Ddd\Exception\DomainError`.
 | `ContentManager` | implémenté | L'interface PHP : créer, modifier, publier, dépublier, retirer un brouillon, supprimer, lire, lister, état |
 | `ContentStatus` | implémenté | L'endroit où se trouve une locale d'une racine |
 | `Content\SingleKinds` | implémenté | Les genres qui n'ont qu'un seul contenu |
+| `Contract\ContentTenant` | port | Le locataire actif auquel appartiennent les adresses et le contenu unique d'un genre |
 | `Contract\CanonicalAddresses` | port | L'adresse absolue d'un contenu dans une locale |
 | `Contract\PublicationSchedule` | port | Publier ou mettre hors ligne à un moment fixé |
 | `Exception\PublicationLosesContent` | exception | Une publication refusée pour ce que son corps perdrait en UJO, avec les pertes |
@@ -207,13 +208,23 @@ Chaque classe implémente `Phil\Ddd\Exception\DomainError`.
 
 | Classe | Rôle |
 |---|---|
-| `ContentDocumentProvider` | Le `DocumentProvider` de `phil/search-bundle` qui lui fournit les lignes en ligne |
+| `ContentDocumentProvider` | Le `DocumentProvider` de `phil/search-bundle` qui lui fournit les lignes en ligne, et son `VisibleDocuments` : une recherche montre les documents du locataire actif |
+
+### `Infrastructure\Tenancy`
+
+| Classe | Rôle |
+|---|---|
+| `ScopedKinds` | Adaptateur de `ContentTenant` sur `phil/tenancy-bundle` : les genres dont la racine est `#[TenantScoped]` |
+| `SharedByAll` | Adaptateur de `ContentTenant` sans ce bundle : tout genre est partagé |
+| `EveryTenant` | Lit les contenus de tous les locataires, le filtre Doctrine de ce bundle suspendu |
+| `AddressTenants` | Donne leur locataire aux adresses écrites avant la 0.7, pour `phil:content:tenancy:assign` |
 
 ### `Infrastructure\Markup`
 
 | Classe | Rôle |
 |---|---|
-| `Markup\MarkupServices` | Enregistre les adaptateurs par défaut de `phil/markup` et le convertisseur du bundle, et fait des trois ports des alias vers eux |
+| `Markup\MarkupServices` | Enregistre le convertisseur du bundle et le rôle de confiance du HTML brut, et fait de leurs ports des alias vers eux |
+| `Markup\MarkupDefaultsPass` | Passe de compilation : donne à `MarkupCompiler` et à `HtmlPurifier` les adaptateurs par défaut de `phil/markup` quand ni `phil/markup-bundle` ni l'application n'en donnent d'autres |
 | `Markup\UjoBodyConverter` | Adaptateur de `BodyConverter` et de `ConversionLosses` : les lecteurs de `phil/markup`, l'encodeur de `phil/ujo`, compilé et purifié |
 | `Markup\RawHtmlRole` | Adaptateur de `RawHtmlPermission` : le rôle de confiance de `raw_html_role`, vérifié par le vérificateur d'autorisation de Symfony |
 | `Markup\RawHtmlAuthorPass` | Passe de compilation : avec une `RawHtmlPermission`, l'enveloppe dans `AuthorRawHtml` pour `BodyDataMapper` et `WorkingCopies`, et dit à `UjoBodyConverter` que le HTML brut est configuré |
@@ -238,6 +249,7 @@ Chaque classe implémente `Phil\Ddd\Exception\DomainError`.
 |---|---|
 | `ContentCommand` | Base abstraite : options de données, `DomainError` sous forme de message d'erreur |
 | `CreateContentCommand`, `EditContentCommand`, `PublishContentCommand`, `UnpublishContentCommand`, `ListContentCommand` | `phil:content:create`, `edit`, `publish`, `unpublish`, `list` |
+| `AssignTenantsCommand` | `phil:content:tenancy:assign` |
 | `SubmittedFields` | Lit `--file`, `--field` et `--json` |
 
 `ContentManager::removeDraft()` et `ContentManager::delete()` n'ont pas de commande de console ; on les appelle depuis

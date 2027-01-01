@@ -10,6 +10,7 @@ use Phil\ContentBundle\Application\Content\SingleKinds;
 use Phil\ContentBundle\Application\ContentManager;
 use Phil\ContentBundle\Application\Contract\CanonicalAddresses;
 use Phil\ContentBundle\Application\Contract\ContentOwners;
+use Phil\ContentBundle\Application\Contract\ContentTenant;
 use Phil\ContentBundle\Application\Contract\ConversionLosses;
 use Phil\ContentBundle\Application\Contract\PublicationSchedule;
 use Phil\ContentBundle\Application\Contract\RawHtmlPermission;
@@ -71,6 +72,7 @@ use Phil\ContentBundle\Domain\Repository\PublishedRowRepository;
 use Phil\ContentBundle\Domain\Repository\RouteRepository;
 use Phil\ContentBundle\Domain\Routing\RouteId;
 use Phil\ContentBundle\Infrastructure\Audit\AuditVersionErasures;
+use Phil\ContentBundle\Infrastructure\Console\AssignTenantsCommand;
 use Phil\ContentBundle\Infrastructure\Console\CreateContentCommand;
 use Phil\ContentBundle\Infrastructure\Console\EditContentCommand;
 use Phil\ContentBundle\Infrastructure\Console\ListContentCommand;
@@ -109,6 +111,7 @@ use Phil\ContentBundle\Infrastructure\Http\FeedController;
 use Phil\ContentBundle\Infrastructure\Http\PreviewController;
 use Phil\ContentBundle\Infrastructure\Http\PreviewLinks;
 use Phil\ContentBundle\Infrastructure\Http\ResourceRoutes;
+use Phil\ContentBundle\Infrastructure\Markup\MarkupDefaultsPass;
 use Phil\ContentBundle\Infrastructure\Markup\MarkupServices;
 use Phil\ContentBundle\Infrastructure\Markup\RawHtmlAuthorPass;
 use Phil\ContentBundle\Infrastructure\Markup\RawHtmlRole;
@@ -121,6 +124,10 @@ use Phil\ContentBundle\Infrastructure\Search\ContentDocumentProvider;
 use Phil\ContentBundle\Infrastructure\Security\ContentPermission;
 use Phil\ContentBundle\Infrastructure\Security\ContentVoter;
 use Phil\ContentBundle\Infrastructure\Sitemap\ContentUrlProvider;
+use Phil\ContentBundle\Infrastructure\Tenancy\AddressTenants;
+use Phil\ContentBundle\Infrastructure\Tenancy\EveryTenant;
+use Phil\ContentBundle\Infrastructure\Tenancy\ScopedKinds;
+use Phil\ContentBundle\Infrastructure\Tenancy\SharedByAll;
 use Phil\ContentBundle\Infrastructure\Twig\ContentExtension;
 use Phil\ContentBundle\Infrastructure\Twig\ContentRuntime;
 use Phil\ContentBundle\Infrastructure\Workflow\ApprovedDraftGuard;
@@ -155,6 +162,7 @@ use Symfony\Component\Workflow\StateMachine;
  * is stood for by its entry in `kernel.bundles`, which is all the bundle asks about.
  */
 #[CoversClass(PhilContentBundle::class)]
+#[CoversClass(MarkupDefaultsPass::class)]
 #[CoversClass(MarkupServices::class)]
 final class PhilContentBundleTest extends TestCase
 {
@@ -228,6 +236,7 @@ final class PhilContentBundleTest extends TestCase
     public function testTheBodyPortsAreAliasedToTheBundlesAdapters(): void
     {
         $container = $this->load();
+        new MarkupDefaultsPass()->process($container);
 
         self::assertTrue($container->hasDefinition(DefaultCompiler::class));
         self::assertSame(DefaultCompiler::class, (string) $container->getAlias(MarkupCompiler::class));
@@ -242,23 +251,26 @@ final class PhilContentBundleTest extends TestCase
 
     public function testTheCompilerTakesTheHtmlRendererOfTheApplicationWhenThereIsOne(): void
     {
-        $container = new ContainerBuilder();
-        $this->load([], $container);
+        $container = $this->load();
+        new MarkupDefaultsPass()->process($container);
 
         self::assertEquals([new Reference(HtmlRenderer::class, ContainerInterface::NULL_ON_INVALID_REFERENCE)], $container->getDefinition(DefaultCompiler::class)->getArguments());
     }
 
-    public function testWithPhilMarkupBundleItsAdaptersAreLeftToIt(): void
+    public function testTheAdaptersAnotherBundleOrTheApplicationGivesAreKept(): void
     {
-        $container = new ContainerBuilder();
-        $container->setParameter('kernel.bundles', ['PhilMarkupBundle' => 'PhilMarkupBundle']);
-        $this->load([], $container);
+        $container = $this->load();
+        $compiler = $container->register(DefaultCompiler::class, DefaultCompiler::class);
+        $purifier = $container->register(SanitizerPurifier::class, SanitizerPurifier::class);
+        $container->setAlias(MarkupCompiler::class, 'custom.compiler');
+        $container->setAlias(HtmlPurifier::class, 'custom.purifier');
+        $container->register('custom.compiler', DefaultCompiler::class);
+        $container->register('custom.purifier', SanitizerPurifier::class);
 
-        foreach ([DefaultCompiler::class, MarkupCompiler::class, SanitizerPurifier::class, HtmlPurifier::class] as $service) {
-            self::assertFalse($container->has($service), $service);
-        }
+        new MarkupDefaultsPass()->process($container);
 
-        self::assertTrue($container->hasDefinition(UjoBodyConverter::class));
+        self::assertSame([$compiler, $purifier], [$container->getDefinition(DefaultCompiler::class), $container->getDefinition(SanitizerPurifier::class)]);
+        self::assertSame(['custom.compiler', 'custom.purifier'], [(string) $container->getAlias(MarkupCompiler::class), (string) $container->getAlias(HtmlPurifier::class)]);
     }
 
     /**
@@ -600,6 +612,18 @@ final class PhilContentBundleTest extends TestCase
         self::assertFalse($container->hasDefinition(ContentExtension::class));
     }
 
+    public function testTheContentsCanStayOutOfTheSitemap(): void
+    {
+        foreach ([[true, []], [true, ['sitemap' => true]], [false, ['sitemap' => false]]] as [$registered, $config]) {
+            $container = new ContainerBuilder();
+            $container->setParameter('kernel.bundles', ['DoctrineBundle' => 'DoctrineBundle', 'TwigBundle' => 'TwigBundle']);
+            $this->load($config, $container);
+
+            self::assertSame($registered, $container->hasDefinition(ContentUrlProvider::class));
+            self::assertTrue($container->hasDefinition(FeedController::class));
+        }
+    }
+
     public function testWithTwigTheControllerAndTheTwigFunctionsAreRegistered(): void
     {
         $container = new ContainerBuilder();
@@ -877,6 +901,37 @@ final class PhilContentBundleTest extends TestCase
         $this->load(['archives' => ['now-page']]);
     }
 
+    public function testEveryKindIsSharedWithoutTheTenancyBundle(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.bundles', ['DoctrineBundle' => 'DoctrineBundle']);
+        $this->load([], $container);
+
+        self::assertSame(SharedByAll::class, (string) $container->getAlias(ContentTenant::class));
+        self::assertTrue($container->hasDefinition(SharedByAll::class));
+        self::assertFalse($container->hasDefinition(ScopedKinds::class));
+        self::assertFalse($container->hasDefinition(AssignTenantsCommand::class));
+
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.bundles', ['DoctrineBundle' => 'DoctrineBundle', 'PhilTenancyBundle' => 'PhilTenancyBundle']);
+        $this->load([], $container);
+
+        self::assertSame(ScopedKinds::class, (string) $container->getAlias(ContentTenant::class));
+        self::assertFalse($container->hasDefinition(SharedByAll::class));
+        self::assertTrue($container->hasDefinition(AssignTenantsCommand::class));
+        self::assertSame(
+            [
+                ScopedKinds::class => ['doctrine.orm.entity_manager', ContentRoots::class, TenantContext::class],
+                EveryTenant::class => ['doctrine.orm.entity_manager'],
+                AddressTenants::class => ['doctrine.orm.entity_manager'],
+            ],
+            array_map(
+                static fn (string $id): array => array_map(static fn (mixed $argument): string => $argument instanceof Reference ? (string) $argument : '', array_values($container->getDefinition($id)->getArguments())),
+                [ScopedKinds::class => ScopedKinds::class, EveryTenant::class => EveryTenant::class, AddressTenants::class => AddressTenants::class],
+            ),
+        );
+    }
+
     public function testThePreviewAndTheFeedsAreConfigurable(): void
     {
         $container = new ContainerBuilder();
@@ -886,7 +941,15 @@ final class PhilContentBundleTest extends TestCase
         self::assertSame(['s3cret', 60], [$container->getDefinition(PreviewLinks::class)->getArgument(1), $container->getDefinition(PreviewLinks::class)->getArgument(3)]);
         self::assertSame(500, $container->getDefinition(FeedController::class)->getArgument('$limit'));
 
-        foreach ([[['preview' => ['ttl' => 59]], 'Should be greater than or equal to 60'], [['preview' => ['secret' => '']], 'cannot contain an empty value'], [['feed_limit' => 0], 'Should be greater than or equal to 1'], [['feed_limit' => 501], 'Should be less than or equal to 500']] as [$config, $message]) {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.bundles', ['DoctrineBundle' => 'DoctrineBundle', 'TwigBundle' => 'TwigBundle']);
+        $this->load(['preview' => ['previous_secrets' => ['old', '%env(OLDER)%']]], $container);
+        self::assertSame(['old', '%env(OLDER)%'], $container->getDefinition(PreviewLinks::class)->getArgument(5));
+
+        $this->load(['preview' => ['previous_secrets' => ['a', 'b', 'c', 'd', 'e', 'f', 'g']]], $container);
+        self::assertSame(['a', 'b', 'c', 'd', 'e', 'f', 'g'], $container->getDefinition(PreviewLinks::class)->getArgument(5));
+
+        foreach ([[['preview' => ['ttl' => 59]], 'Should be greater than or equal to 60'], [['preview' => ['secret' => '']], 'cannot contain an empty value'], [['preview' => ['previous_secrets' => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']]], 'Seven previous secrets at most.'], [['preview' => ['previous_secrets' => ['']]], 'cannot contain an empty value'], [['feed_limit' => 0], 'Should be greater than or equal to 1'], [['feed_limit' => 501], 'Should be less than or equal to 500']] as [$config, $message]) {
             try {
                 $this->load($config);
                 self::fail($message);
@@ -909,6 +972,7 @@ final class PhilContentBundleTest extends TestCase
         new PhilContentBundle()->build($container);
 
         self::assertCount(1, array_filter($container->getCompilerPassConfig()->getPasses(), static fn (object $pass): bool => $pass instanceof PublicationWorkflowPass));
+        self::assertCount(1, array_filter($container->getCompilerPassConfig()->getPasses(), static fn (object $pass): bool => $pass instanceof MarkupDefaultsPass));
         self::assertCount(1, array_filter($container->getCompilerPassConfig()->getPasses(), static fn (object $pass): bool => $pass instanceof RawHtmlAuthorPass));
         self::assertCount(1, array_filter($container->getCompilerPassConfig()->getPasses(), static fn (object $pass): bool => $pass instanceof IdentifierTypesPass));
         self::assertCount(1, array_filter($container->getCompilerPassConfig()->getPasses(), static fn (object $pass): bool => $pass instanceof TypedColumnsPass));

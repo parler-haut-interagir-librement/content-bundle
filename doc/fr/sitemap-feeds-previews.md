@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=837c3022c43eb8b0d3eb92621ed35f754b69e10df6ce63aadf5eb5c14af4ac2f -->
+<!-- phil-dev source-sha256=b6ab07ee11da337c8c75c9ef34cdcf06bf6e5b90604097c587c8e857477ae7a8 -->
 # Plan du site, flux et aperçus
 
 Deux points de terminaison lisent ce qui est publié, un autre ce qui ne l'est pas encore, et un fournisseur donne ses
@@ -46,9 +46,11 @@ un trait de soulignement et des chiffres, comme `news_2026`, devient la section 
 (`Sitemap::sectionNamed()`), puisque cette terminaison nomme les parties numérotées d'une section. Chaque contenu y
 figure dans chaque locale servie à son URL absolue (`ContentUrlGenerator`), avec le moment de sa dernière publication
 comme `lastmod`. Quand le même contenu est publié dans d'autres locales, chaque locale figure comme variante —
-`fr_CA` s'écrit `fr-CA`. Un contenu caché des plans du site, ou sans URL dans la locale, est omis. Chaque locale est
-lue par morceaux, et les URL d'un morceau en une seule recherche de routes (`ContentUrlGenerator::generateAll()`). Sans
-`phil/sitemap-bundle`, le fournisseur est enregistré et rien ne l'interroge.
+`fr_CA` s'écrit `fr-CA`. Un contenu caché des plans du site, ou sans URL dans la locale, est omis, de même que
+celui dont l'adresse canonique est sur un autre hôte : un plan du site liste les pages canoniques, et les variantes de
+ses traductions s'en passent. Chaque locale est lue par morceaux, et les URL d'un morceau en une seule recherche de routes (`ContentUrlGenerator::generateAll()`). Sans
+`phil/sitemap-bundle`, le fournisseur est enregistré et rien ne l'interroge. `phil_content.sitemap: false` le laisse de
+côté, quand un `UrlProvider` de l'application donne lui-même ces pages.
 
 ## Les flux
 
@@ -95,6 +97,21 @@ Un secret partagé par plusieurs locataires ou plusieurs sites ne laisse donc pa
 brouillon du contenu de même nom dans un autre. Le lien est fait sur l'hôte du contexte de requête du routeur : celui de
 la requête dans une page, et dans la console l'hôte de `framework.router.default_uri`, qui devrait être l'hôte sur
 lequel le lien est lu. Le locataire de la console est celui que `phil/tenancy-bundle` lit de l'option de sa commande.
+
+### Changer le secret
+
+Un nouveau `preview.secret` brise tous les liens déjà envoyés, sauf si l'ancien est listé :
+
+```yaml
+phil_content:
+    preview:
+        secret: '%env(PREVIEW_SECRET)%'
+        previous_secrets: ['%env(PREVIOUS_PREVIEW_SECRET)%']
+```
+
+Les liens signés avec lui s'ouvrent jusqu'à leur expiration, et les nouveaux sont signés avec `preview.secret` seulement :
+retirez-le de la liste après `preview.ttl` secondes. **N'y mettez jamais un secret volé** : qui le détient pourrait
+signer un lien vers n'importe quel brouillon.
 
 ### La signature
 
